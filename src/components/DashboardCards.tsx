@@ -81,7 +81,7 @@ export function DashboardCard({
       className={`rounded-xl border border-border bg-card p-5 card-shadow ${className}`}
     >
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-foreground">{h3 === undefined ? title : title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
         {action}
       </div>
       {children}
