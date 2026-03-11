@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { StatCard, DashboardCard } from "@/components/DashboardCards";
 import { FileText, MessageSquare, BookOpen, Award } from "lucide-react";
 import {
@@ -11,24 +12,95 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-
-const resumeHistory = [
-  { date: "Jan", score: 52 },
-  { date: "Feb", score: 60 },
-  { date: "Mar", score: 68 },
-  { date: "Apr", score: 72 },
-  { date: "May", score: 78 },
-];
-
-const quizScores = [
-  { quiz: "Python", score: 80 },
-  { quiz: "SQL", score: 90 },
-  { quiz: "ML", score: 60 },
-  { quiz: "Cloud", score: 45 },
-  { quiz: "DSA", score: 70 },
-];
+import { authService } from "../services/authService";
+import { progressService } from "../services/progressService";
 
 const ProgressPage = () => {
+  const [user, setUser] = useState(null);
+  const [progressData, setProgressData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadProgressData = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Get current user
+        const userData = await authService.getCurrentUser();
+        setUser(userData);
+
+        // Get user progress
+        const progress = await progressService.getUserProgress(userData.id);
+        setProgressData(progress);
+
+      } catch (err) {
+        console.error("Progress data loading error:", err);
+        setError("Failed to load progress data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadProgressData();
+  }, []);
+
+  // Mock data fallbacks
+  const resumeHistory = progressData?.timeline?.filter(t => t.metric_type === "resume_score").map(t => ({
+    date: new Date(t.created_at).toLocaleDateString('en', { month: 'short' }),
+    score: t.metric_value
+  })) || [
+    { date: "Jan", score: 52 },
+    { date: "Feb", score: 60 },
+    { date: "Mar", score: 68 },
+    { date: "Apr", score: 72 },
+    { date: "May", score: 78 },
+  ];
+
+  const quizScores = progressData?.quiz_scores || [
+    { quiz: "Python", score: 80 },
+    { quiz: "SQL", score: 90 },
+    { quiz: "ML", score: 60 },
+    { quiz: "Cloud", score: 45 },
+    { quiz: "DSA", score: 70 },
+  ];
+
+  const stats = progressData?.statistics || {
+    resume_score: 78,
+    interview_score: 65,
+    quizzes_completed: 8,
+    study_hours: 34
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-48 mb-2"></div>
+          <div className="h-4 bg-muted rounded w-96"></div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="animate-pulse">
+              <div className="h-24 bg-muted rounded"></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="p-4 rounded-lg bg-destructive/10 text-destructive">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>

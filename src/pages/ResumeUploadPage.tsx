@@ -1,11 +1,15 @@
 import { useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Upload, FileText, X, CheckCircle } from "lucide-react";
+import { resumeService } from "../services/resumeService";
 
 const ResumeUploadPage = () => {
   const [file, setFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -13,20 +17,56 @@ const ResumeUploadPage = () => {
     const f = e.dataTransfer.files[0];
     if (f && (f.type === "application/pdf" || f.name.endsWith(".docx"))) {
       setFile(f);
+      setError("");
     }
   }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) setFile(f);
+    if (f) {
+      setFile(f);
+      setError("");
+    }
   };
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
+    if (!file) return;
+    
     setAnalyzing(true);
-    setTimeout(() => {
-      setAnalyzing(false);
+    setError("");
+    
+    try {
+      await resumeService.uploadResume(file);
       setDone(true);
-    }, 2000);
+      // Navigate to analysis page after successful upload
+      setTimeout(() => {
+        navigate("/resume-analysis");
+      }, 1500);
+    } catch (err: any) {
+      // Handle different error formats
+      let errorMessage = "Failed to upload resume. Please try again.";
+      
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.detail) {
+        if (typeof err.detail === 'string') {
+          errorMessage = err.detail;
+        } else if (err.detail?.msg) {
+          errorMessage = err.detail.msg;
+        } else if (err.detail?.message) {
+          errorMessage = err.detail.message;
+        }
+      } else if (err?.message) {
+        errorMessage = err.message;
+      } else if (err?.error) {
+        errorMessage = err.error;
+      }
+      
+      setError(errorMessage);
+      setDone(false);
+    } finally {
+      setAnalyzing(false);
+    }
   };
 
   return (
@@ -37,6 +77,13 @@ const ResumeUploadPage = () => {
           Upload your resume for AI-powered analysis and feedback.
         </p>
       </div>
+
+      {/* Error message */}
+      {error && (
+        <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Drop zone */}
       <div
@@ -86,7 +133,7 @@ const ResumeUploadPage = () => {
           <div className="flex items-center gap-2">
             {done && <CheckCircle className="h-5 w-5 text-success" />}
             <button
-              onClick={() => { setFile(null); setDone(false); }}
+              onClick={() => { setFile(null); setDone(false); setError(""); }}
               className="text-muted-foreground hover:text-destructive transition-colors"
             >
               <X className="h-5 w-5" />

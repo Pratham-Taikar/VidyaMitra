@@ -1,33 +1,68 @@
+import { useState, useEffect } from "react";
 import { CheckCircle, Circle, BookOpen, Award } from "lucide-react";
 import { SkillTag } from "@/components/SkillTag";
+import { authService } from "../services/authService";
+import { recommendationService } from "../services/recommendationService";
 
-const roadmap = [
-  {
-    week: "Week 1",
-    title: "Python Advanced",
-    description: "Master decorators, generators, async programming",
-    status: "completed" as const,
-    skills: ["Decorators", "Generators", "AsyncIO"],
-  },
-  {
-    week: "Week 2",
-    title: "Data Visualization",
-    description: "Learn Tableau, Matplotlib, and Seaborn",
-    status: "current" as const,
-    skills: ["Tableau", "Matplotlib", "Seaborn"],
-  },
-  {
-    week: "Week 3",
-    title: "SQL Projects",
-    description: "Build complex queries, optimize performance",
-    status: "upcoming" as const,
-    skills: ["Window Functions", "Indexing", "Query Optimization"],
-  },
-  {
-    week: "Week 4",
-    title: "Portfolio Building",
-    description: "Create GitHub portfolio, deploy projects",
-    status: "upcoming" as const,
+const RoadmapPage = () => {
+  const [user, setUser] = useState(null);
+  const [roadmapData, setRoadmapData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const loadRoadmapData = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Get current user
+        const userData = await authService.getCurrentUser();
+        setUser(userData);
+
+        // Get career roadmap
+        const roadmap = await recommendationService.getCareerRoadmap(userData.id);
+        setRoadmapData(roadmap);
+
+      } catch (err) {
+        console.error("Roadmap data loading error:", err);
+        setError("Failed to load roadmap data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadRoadmapData();
+  }, []);
+
+  // Mock data fallbacks
+  const roadmap = roadmapData?.weekly_roadmap || [
+    {
+      week: "Week 1",
+      title: "Python Advanced",
+      description: "Master decorators, generators, async programming",
+      status: "completed" as const,
+      skills: ["Decorators", "Generators", "AsyncIO"],
+    },
+    {
+      week: "Week 2",
+      title: "Data Visualization",
+      description: "Learn Tableau, Matplotlib, and Seaborn",
+      status: "current" as const,
+      skills: ["Tableau", "Matplotlib", "Seaborn"],
+    },
+    {
+      week: "Week 3",
+      title: "SQL Projects",
+      description: "Build complex queries, optimize performance",
+      status: "upcoming" as const,
+      skills: ["Window Functions", "Indexing", "Query Optimization"],
+    },
+    {
+      week: "Week 4",
+      title: "Portfolio Building",
+      description: "Create GitHub portfolio, deploy projects",
+      status: "upcoming" as const,
     skills: ["GitHub", "Deployment", "Documentation"],
   },
   {
@@ -39,13 +74,40 @@ const roadmap = [
   },
 ];
 
-const certifications = [
-  { name: "AWS Cloud Practitioner", provider: "Amazon", priority: "High" },
-  { name: "Google Data Analytics", provider: "Google", priority: "Medium" },
-  { name: "Tableau Desktop Specialist", provider: "Tableau", priority: "High" },
-];
+  const certifications = roadmapData?.certifications || [
+    { name: "AWS Cloud Practitioner", provider: "Amazon", priority: "High" },
+    { name: "Google Data Analytics", provider: "Google", priority: "Medium" },
+    { name: "Tableau Desktop Specialist", provider: "Tableau", priority: "High" },
+  ];
 
-const RoadmapPage = () => {
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="animate-pulse">
+          <div className="h-8 bg-muted rounded w-48 mb-2"></div>
+          <div className="h-4 bg-muted rounded w-96"></div>
+        </div>
+        <div className="space-y-4">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="animate-pulse">
+              <div className="h-32 bg-muted rounded"></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="p-4 rounded-lg bg-destructive/10 text-destructive">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>

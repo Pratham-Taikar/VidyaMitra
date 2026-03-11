@@ -1,16 +1,55 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
+import { authService } from "../services/authService";
 
 const SignupPage = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    navigate("/dashboard");
+    setError("");
+    setIsLoading(true);
+
+    try {
+      await authService.registerUser({
+        full_name: name,
+        email,
+        password,
+        username: email.split('@')[0] // Use email prefix as username
+      });
+      
+      // After successful registration, redirect to login
+      navigate("/login");
+    } catch (err: any) {
+      // Handle different error formats
+      let errorMessage = "Registration failed. Please try again.";
+      
+      if (typeof err === 'string') {
+        errorMessage = err;
+      } else if (err?.detail) {
+        if (typeof err.detail === 'string') {
+          errorMessage = err.detail;
+        } else if (err.detail?.msg) {
+          errorMessage = err.detail.msg;
+        } else if (err.detail?.message) {
+          errorMessage = err.detail.message;
+        }
+      } else if (err?.message) {
+        errorMessage = err.message;
+      } else if (err?.error) {
+        errorMessage = err.error;
+      }
+      
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -25,6 +64,12 @@ const SignupPage = () => {
         </div>
 
         <form onSubmit={handleSignup} className="space-y-4">
+          {error && (
+            <div className="p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+              {error}
+            </div>
+          )}
+          
           <div>
             <label className="text-sm font-medium text-foreground">Full Name</label>
             <input
@@ -33,6 +78,8 @@ const SignupPage = () => {
               onChange={(e) => setName(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               placeholder="Aarav Sharma"
+              disabled={isLoading}
+              required
             />
           </div>
           <div>
@@ -43,6 +90,8 @@ const SignupPage = () => {
               onChange={(e) => setEmail(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               placeholder="you@example.com"
+              disabled={isLoading}
+              required
             />
           </div>
           <div>
@@ -53,13 +102,17 @@ const SignupPage = () => {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               placeholder="••••••••"
+              disabled={isLoading}
+              required
+              minLength={6}
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-lg gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+            className="w-full rounded-lg gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+            disabled={isLoading}
           >
-            Create Account
+            {isLoading ? "Creating Account..." : "Create Account"}
           </button>
         </form>
 
